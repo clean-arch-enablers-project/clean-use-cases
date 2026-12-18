@@ -8,6 +8,16 @@
 
 This Java 25 Maven project implements the [Clean Use Cases concept](../../concept/README.md). The concept guide describes use-case contracts, dependency ports, and the execution lifecycle.
 
+#### Add the Maven dependency
+
+```xml
+<dependency>
+    <groupId>com.clean-arch-enablers</groupId>
+    <artifactId>clean-use-cases</artifactId>
+    <version>1.0.0-RC1</version>
+</dependency>
+```
+
 Maven brings in Clean Ontology, Clean Execution Context, Clean Trier, Clean Mapped Exceptions, Clean Autofeatures, and Clean Setup automatically with this artifact.
 
 <br>
