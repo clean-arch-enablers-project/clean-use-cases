@@ -132,8 +132,8 @@ A use-case invocation represents one inner-flow execution. Its [execution contex
 The use-case execution boundary coordinates the following work:
 
 1. Start the inner-flow execution record and make applicable input information available.
-2. Invoke configured pre-run autofeatures, including input verification, authorization, and eligible cache lookup. A failed precondition prevents the protected business operation from running; a cache hit can supply the result without repeating that operation.
-3. Execute the business workflow when needed, invoking ports and recording participating operations. Configured during-run retry behavior applies at its declared boundary.
+2. Invoke configured pre-run autofeatures, including input verification and authorization. A failed precondition prevents the protected business operation from running.
+3. Apply configured during-run autofeatures at their declared execution boundaries. A cache hit can supply the result. When the business workflow runs, invoke ports, record participating operations, and apply retry policies where configured. Store a successful result on a cache miss when caching is configured.
 4. Record the inner flow's success or failure, end time, applicable output, and exception when present.
 5. Coordinate flow-resource completion hooks and configured post-run autofeatures using the recorded outcome.
 
@@ -143,11 +143,15 @@ flowchart TD
     start["<b>Begin invocation</b><br/>Start the inner-flow execution record"] --> checks["<b>Configured preconditions</b><br/>Input verification and authorization"]
     checks --> passed{"Preconditions passed?"}
     passed -->|No| failed["<b>Record failure</b><br/>Outcome, end time, and exception"]
-    passed -->|Yes| cache{"Eligible cached result available?"}
+    passed -->|Yes| cache
+    subgraph during["<b>During-run</b>"]
+        cache{"Eligible cached result available?"}
+        cache -->|No, or caching not configured| business["<b>Run business workflow</b><br/>Invoke ports and record steps<br/>Apply retries at the configured boundary"]
+        business --> result{"Workflow succeeded?"}
+        result -->|Yes| store["<b>Store result if caching is configured</b>"]
+    end
     cache -->|Yes| success["<b>Record success</b><br/>Outcome, end time, and applicable output"]
-    cache -->|No, or caching not configured| business["<b>Run business workflow</b><br/>Invoke ports and record steps;<br/>apply retries at the configured boundary"]
-    business --> result{"Workflow succeeded?"}
-    result -->|Yes| success
+    store --> success
     result -->|No| failed
     success --> completion["<b>Completion processing</b><br/>Resource hooks and configured post-run autofeatures"]
     failed --> completion
@@ -165,8 +169,8 @@ Operations within the use case can access resources shared within the inner flow
 
 [Clean Autofeatures](https://github.com/clean-arch-enablers-project/clean-autofeatures/blob/feature/hello-world/concept/README.md) provides reusable operational components. [Clean Setup](https://github.com/clean-arch-enablers-project/clean-setup/blob/feature/hello-world/concept/README.md) selects and configures those components; the use-case execution lifecycle invokes the registered components at their participation phases.
 
-- **Pre-run:** autoverify checks input declarations, autoauth evaluates access requirements, and autocache looks for an eligible reusable result.
-- **During-run:** autoretry applies declared retry policies to use cases or dependency ports, using [Clean Trier](https://github.com/clean-arch-enablers-project/clean-trier/blob/feature/hello-world/concept/README.md) as the underlying retry mechanism.
+- **Pre-run** autofeatures verify input declarations and evaluate access requirements through autoverify and autoauth.
+- **During-run** autofeatures apply retry policies through autoretry and handle cache lookup and result storage through autocache. Autoretry uses [Clean Trier](https://github.com/clean-arch-enablers-project/clean-trier/blob/feature/hello-world/concept/README.md) for retry execution.
 - **Post-run:** autolog, autometrics, and autonotify consume completed workflow and step information to produce logs, measurements, and operational notifications.
 - **During-delivery:** autodoc inspects use-case contracts, declarations, and implementations to generate documentation as part of software delivery, separately from individual workflow invocations.
 
